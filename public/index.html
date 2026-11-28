@@ -1502,10 +1502,22 @@ function refresh(){
   renderList();save();
 }
 function rows(){return S.items.map(it=>{const c=calc(it);return{Item:it.nome,Categoria:it.cat,Rendimento:num(it.rend),'Unidades/porção':num(it.porcao)||1,'Custo do lote (R$)':+c.total.toFixed(2),'Custo/un (R$)':+c.un.toFixed(2),'Preço sugerido/porção (R$)':+((c.sug||0)*(num(it.porcao)||1)).toFixed(2),'Lucro/porção (R$)':+((c.luc||0)*(num(it.porcao)||1)).toFixed(2),'Preço sugerido (R$)':+(c.sug||0).toFixed(2),'Preço delivery (R$)':+(c.sugD||0).toFixed(2),'Preço adotado (R$)':+(c.ad||0).toFixed(2),'Preço c/ desc. sazonal (R$)':+(c.pd||0).toFixed(2),'Lucro/un (R$)':+(c.luc||0).toFixed(2),'Margem (%)':+(c.mg||0).toFixed(1),'CMV (%)':+(c.cmv||0).toFixed(1)}})}
-async function out(name,data){
-  const d=await claude.use('downloads');
-  if(!d){toast('Download indisponível nesta visualização');return}
-  try{await d.save({filename:name,data});toast('Arquivo pronto: '+name)}catch(e){if(e.code!=='declined')toast('Não foi possível salvar ('+(e.code||'erro')+')')}
+function out(name,data){
+  try{
+    const blob=data instanceof Blob?data:new Blob([data],{type:
+      name.endsWith('.json')?'application/json;charset=utf-8':
+      name.endsWith('.csv')?'text/csv;charset=utf-8':
+      name.endsWith('.txt')?'text/plain;charset=utf-8':
+      name.endsWith('.pdf')?'application/pdf':
+      name.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/octet-stream'
+    });
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=name;a.style.display='none';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast('Download iniciado: '+name);
+  }catch(e){toast('Não foi possível baixar o arquivo. Tente novamente.')}
 }
 const stamp=()=>'preco-do-bom';
 const bl=n=>'R$ '+(isFinite(n)?n:0).toFixed(2).replace('.',',');
