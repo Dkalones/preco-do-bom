@@ -1637,63 +1637,43 @@ function demo(){
 }
 
 function addMiniChurrosDemo(){
- const demoKey='demo-mini-churros-doce-leite-370';
- const existing=S.items.find(x=>x.demoKey===demoKey);
- if(existing){S.sel=existing.id;show('itens');renderList();renderEd();save();return toast('Mini churros já está na sua lista; receita selecionada');}
- const doceKey='doce de leite lite';
- S.lib[doceKey]={n:'Doce de leite Lite',preco:32.40,qtd:1,un:'kg'};
- const ingredient=(n,uso,uun)=>{
-  const key=n.trim().toLowerCase(),lib=S.lib[key];
-  if(lib)return {...lib,n,uso,uun,perda:0};
+ const key='demo-mini-churros-doce-leite-370';
+ if(S.items.some(x=>x.demoKey===key))return toast('Mini churros já está na sua lista');
+ const L=(n,preco,qtd,un)=>{const k=n.toLowerCase();if(!S.lib[k])S.lib[k]={n,preco,qtd,un}};
+ [['Doce de leite Lite',32.40,1,'kg']].forEach(x=>L(...x));
+ const g=(n,uso,uun)=>{
   const un=uun==='g'?'kg':uun==='ml'?'L':uun;
   return {n,preco:0,qtd:1,un,uso,uun,perda:0};
  };
- const put=(key,nome,tipo,rend,un,ings)=>{
-  let p=S.preparacoes.find(x=>x.demoKey===key);
-  if(!p){p={id:'p'+Date.now()+Math.random().toString(36).slice(2,7)};S.preparacoes.push(p);}
-  Object.assign(p,{demoKey:key,nome,tipo,rend,un,ings,parts:[]});
+ const put=(demoKey,nome,tipo,rend,un,ings)=>{
+  let p=S.preparacoes.find(x=>x.demoKey===demoKey);
+  if(!p){p={id:'p'+Date.now()+Math.random().toString(36).slice(2,7)};S.preparacoes.push(p)}
+  Object.assign(p,{demoKey,nome,tipo,rend,un,ings,parts:[]});
   return p.id;
  };
- const massa=put('demo-massa-mini-churros-real','Massa de mini churros','Massa',5550,'g',[
-  ingredient('Água',3,'L'),
-  ingredient('Farinha de trigo',2000,'g'),
-  ingredient('Açúcar',300,'g'),
-  ingredient('Margarina',300,'g'),
-  ingredient('Sal',60,'g'),
-  ingredient('Essência de baunilha',10,'g'),
-  ingredient('Flocão',320,'g')
+ const massa=put('demo-massa-mini-churros','Massa de mini churros','Massa',5550,'g',[
+  g('Água',3,'L'),
+  g('Farinha de trigo',2000,'g'),
+  g('Açúcar',300,'g'),
+  g('Margarina',300,'g'),
+  g('Sal',60,'g'),
+  g('Essência de baunilha',10,'g'),
+  g('Flocão',320,'g')
  ]);
- const recheio=put('demo-recheio-doce-leite-lite-real','Recheio de doce de leite Lite','Recheio',1100,'g',[
-  ingredient('Doce de leite Lite',1100,'g')
+ const recheio=put('demo-recheio-mini-churros','Recheio de doce de leite Lite','Recheio',1100,'g',[
+  g('Doce de leite Lite',1100,'g')
  ]);
  const item={
-  id:'i'+Date.now()+'ch',
-  demoKey,
-  priceMode:'porcao',
+  id:'i'+Date.now()+'ch',demoKey:key,priceMode:'porcao',
   loteNome:'Produção de mini churros de doce de leite',
-  unidadeNome:'mini churros',
-  porcaoNome:'Unidade',
+  unidadeNome:'mini churros',porcaoNome:'Unidade',
   nome:'Mini churros de doce de leite (370 un. · 15 g)',
-  cat:'Doces',
-  rend:370,
-  porcao:1,
-  emb:0,
-  mo:0,
-  gas:0,
-  maquina:0,
-  final:'',
-  ings:[],
-  preps:[{id:massa,q:5550,un:'g'},{id:recheio,q:1100,un:'g'}]
+  cat:'Doces',rend:370,porcao:1,emb:0,mo:0,gas:0,maquina:0,final:'',
+  ings:[],preps:[{id:massa,q:5550,un:'g'},{id:recheio,q:1100,un:'g'}]
  };
- S.items.push(item);
- S.sel=item.id;
- show('itens');
- renderList();
- renderEd();
- save();
- toast('Mini churros adicionado. Confira os preços dos ingredientes da massa.');
+ S.items.push(item);S.sel=item.id;show('itens');renderList();renderEd();save();
+ toast('Mini churros adicionado aos produtos');
 }
-
 function biz(){const n=(S.cfg.nome||'').trim()||'Meu Negócio';$('#bizn').textContent=n;const a=$('#av');a.innerHTML=S.cfg.logo?'':$('.brand .mark').innerHTML;a.style.background=S.cfg.logo?'#fff url('+S.cfg.logo+') center/cover':''}
 $('#nome').value=S.cfg.nome||'';$('#nome').oninput=e=>{S.cfg.nome=e.target.value;biz();save()};biz();
 $('#a90').checked=!!S.cfg.a90;$('#a90').onchange=e=>{S.cfg.a90=e.target.checked;refresh();renderList();save()};
