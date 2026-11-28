@@ -1335,7 +1335,7 @@ footer{color:#849084}
       <div><b>Ficha técnica</b><p class="tip">A receita com quantidades e custos de cada ingrediente. Cada item do site é uma ficha técnica.</p></div>
       <div><b>Perda (fator de correção)</b><p class="tip">O que se perde no preparo, como casca e osso. Você paga por 1 kg, mas aproveita menos.</p></div>
       <div><b>Insumo</b><p class="tip">Qualquer ingrediente ou material que você compra para produzir.</p></div></div>
-      <div class="ex" style="margin-top:16px"><button class="p" type="button" id="addBolinhoQueijo">＋ Adicionar bolinho de queijo</button><button class="p" type="button" id="addCroqueteCamarao">＋ Adicionar croquete de camarão</button></div><p class="tip">Cada botão adiciona somente a receita escolhida à sua lista de produtos, sem carregar os outros exemplos.</p></div>
+      <div class="ex" style="margin-top:16px"><button class="p" type="button" id="addBolinhoQueijo">＋ Adicionar bolinho de queijo</button><button class="p" type="button" id="addCroqueteCamarao">＋ Adicionar croquete de camarão</button><button class="p" type="button" id="addMiniChurros">＋ Adicionar mini churros</button></div><p class="tip">Cada botão adiciona somente a receita escolhida à sua lista de produtos, sem carregar os outros exemplos.</p></div>
   </section>
   <section class="view" id="v-export" hidden>
     <div class="ph"><div><h1>Exportar</h1><p class="sub2">Baixe sua tabela de preços pronta para usar ou compartilhar.</p></div></div>
@@ -1539,6 +1539,7 @@ $('#exp').onclick=e=>{const b=e.target.closest('[data-ex]');if(!b)return;const k
 ['fm','dm'].forEach(k=>{const e=$('#'+k);e.value=S.cfg[k]||'%';e.onchange=()=>{S.cfg[k]=e.value;refresh();renderList();save()}});
 $('#addBolinhoQueijo').onclick=()=>addSalgadoDemo('bolinho');
 $('#addCroqueteCamarao').onclick=()=>addSalgadoDemo('croquete');
+$('#addMiniChurros').onclick=addMiniChurrosDemo;
 $('#add').onclick=()=>{show('itens');const it={id:'i'+Date.now(),nome:'',cat:'',loteNome:'Lote de produção',unidadeNome:'unidades',porcaoNome:'porção',rend:1,porcao:1,emb:0,mo:0,gas:0,maquina:0,final:'',ings:[newIng()]};S.items.push(it);S.sel=it.id;renderList();renderEd();save();$('#ed input')?.focus()};
 $('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d){S.sel=d.dataset.id;renderList();renderEd();$('#ed').scrollIntoView({behavior:'smooth'})}};
 $('#ed').addEventListener('input',e=>{const it=cur(),t=e.target;if(!it)return;
@@ -1634,6 +1635,65 @@ function demo(){
  }
  S.items.push(item);S.sel=item.id;show('itens');renderList();renderEd();save();toast((tipo==='bolinho'?'Bolinho de queijo':'Croquete de camarão')+' adicionado aos produtos');
 }
+
+function addMiniChurrosDemo(){
+ const demoKey='demo-mini-churros-doce-leite-370';
+ const existing=S.items.find(x=>x.demoKey===demoKey);
+ if(existing){S.sel=existing.id;show('itens');renderList();renderEd();save();return toast('Mini churros já está na sua lista; receita selecionada');}
+ const doceKey='doce de leite lite';
+ S.lib[doceKey]={n:'Doce de leite Lite',preco:32.40,qtd:1,un:'kg'};
+ const ingredient=(n,uso,uun)=>{
+  const key=n.trim().toLowerCase(),lib=S.lib[key];
+  if(lib)return {...lib,n,uso,uun,perda:0};
+  const un=uun==='g'?'kg':uun==='ml'?'L':uun;
+  return {n,preco:0,qtd:1,un,uso,uun,perda:0};
+ };
+ const put=(key,nome,tipo,rend,un,ings)=>{
+  let p=S.preparacoes.find(x=>x.demoKey===key);
+  if(!p){p={id:'p'+Date.now()+Math.random().toString(36).slice(2,7)};S.preparacoes.push(p);}
+  Object.assign(p,{demoKey:key,nome,tipo,rend,un,ings,parts:[]});
+  return p.id;
+ };
+ const massa=put('demo-massa-mini-churros-real','Massa de mini churros','Massa',5550,'g',[
+  ingredient('Água',3,'L'),
+  ingredient('Farinha de trigo',2000,'g'),
+  ingredient('Açúcar',300,'g'),
+  ingredient('Margarina',300,'g'),
+  ingredient('Sal',60,'g'),
+  ingredient('Essência de baunilha',10,'g'),
+  ingredient('Flocão',320,'g')
+ ]);
+ const recheio=put('demo-recheio-doce-leite-lite-real','Recheio de doce de leite Lite','Recheio',1100,'g',[
+  ingredient('Doce de leite Lite',1100,'g')
+ ]);
+ const item={
+  id:'i'+Date.now()+'ch',
+  demoKey,
+  priceMode:'porcao',
+  loteNome:'Produção de mini churros de doce de leite',
+  unidadeNome:'mini churros',
+  porcaoNome:'Unidade',
+  nome:'Mini churros de doce de leite (370 un. · 15 g)',
+  cat:'Doces',
+  rend:370,
+  porcao:1,
+  emb:0,
+  mo:0,
+  gas:0,
+  maquina:0,
+  final:'',
+  ings:[],
+  preps:[{id:massa,q:5550,un:'g'},{id:recheio,q:1100,un:'g'}]
+ };
+ S.items.push(item);
+ S.sel=item.id;
+ show('itens');
+ renderList();
+ renderEd();
+ save();
+ toast('Mini churros adicionado. Confira os preços dos ingredientes da massa.');
+}
+
 function biz(){const n=(S.cfg.nome||'').trim()||'Meu Negócio';$('#bizn').textContent=n;const a=$('#av');a.innerHTML=S.cfg.logo?'':$('.brand .mark').innerHTML;a.style.background=S.cfg.logo?'#fff url('+S.cfg.logo+') center/cover':''}
 $('#nome').value=S.cfg.nome||'';$('#nome').oninput=e=>{S.cfg.nome=e.target.value;biz();save()};biz();
 $('#a90').checked=!!S.cfg.a90;$('#a90').onchange=e=>{S.cfg.a90=e.target.checked;refresh();renderList();save()};
