@@ -50,8 +50,8 @@ function priceTableDialog(){
  if(!products.length)return toast('Cadastre produtos antes de montar a tabela');
  const overlay=document.createElement('div');overlay.id='gb-price-dialog';
  overlay.style.cssText='position:fixed;inset:0;z-index:1000;background:rgba(15,25,20,.62);display:grid;place-items:center;padding:16px';
- const rows=products.map(p=>'<label style="display:flex;gap:10px;padding:10px;border-bottom:1px solid var(--line);color:var(--ink)"><input type="checkbox" data-price-product="'+esc(p.id)+'" checked><span style="flex:1"><b>'+esc(p.nome)+'</b><small style="display:block;color:var(--mut)">'+esc(p.cat||'Outros')+'</small></span><b>'+money(calc(p).ad)+'</b></label>').join('');
- overlay.innerHTML='<div style="width:min(620px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--sh)"><h2 style="margin-top:0">Gerar PDF da tabela de preços</h2><p class="gb-muted">Selecione os produtos que deseja incluir no arquivo PDF.</p><label>Título do PDF</label><input id="gb-price-title" value="Tabela completa de preços" maxlength="80" style="margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" data-all>Selecionar todos</button><button type="button" data-none>Limpar seleção</button><span id="gb-count" class="gb-muted"></span></div><div style="max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:12px">'+rows+'</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" data-close>Cancelar</button><button type="button" class="p" data-pdf>Baixar PDF</button></div></div>';
+ const rows=products.map(p=>'<label style="display:flex;gap:10px;padding:10px;border-bottom:1px solid var(--line);color:var(--ink)"><input type="checkbox" data-price-product="'+esc(p.id)+'" checked><span style="flex:1"><b>'+esc(p.nome)+'</b><small style="display:block;color:var(--mut)">'+esc(p.cat||'Outros')+'</small></span><b>'+money(calc(p).un)+' / un.</b></label>').join('');
+ overlay.innerHTML='<div style="width:min(620px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--sh)"><h2 style="margin-top:0">Gerar PDF de custos</h2><p class="gb-muted">Selecione os produtos que deseja incluir no arquivo PDF.</p><label>Título do PDF</label><input id="gb-price-title" value="Tabela de custos dos produtos" maxlength="80" style="margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" data-all>Selecionar todos</button><button type="button" data-none>Limpar seleção</button><span id="gb-count" class="gb-muted"></span></div><div style="max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:12px">'+rows+'</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" data-close>Cancelar</button><button type="button" class="p" data-pdf>Baixar PDF</button></div></div>';
  document.body.appendChild(overlay);
  const checks=()=>[...overlay.querySelectorAll('[data-price-product]')],count=()=>overlay.querySelector('#gb-count').textContent=checks().filter(x=>x.checked).length+' produto(s) selecionado(s)',close=()=>overlay.remove();
  overlay.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
@@ -63,43 +63,38 @@ function priceTableDialog(){
   if(!chosen.length)return toast('Selecione pelo menos um produto');
   const PDF=window.jspdf&&window.jspdf.jsPDF;
   if(!PDF||!PDF.API.autoTable)return toast('Não foi possível carregar o gerador de PDF. Atualize a página e tente novamente.');
-  const title=overlay.querySelector('#gb-price-title').value.trim()||'Tabela completa de preços';
+  const title=overlay.querySelector('#gb-price-title').value.trim()||'Tabela de custos dos produtos';
   const doc=new PDF({orientation:'landscape',unit:'mm',format:'a4'});
   const green=[1,141,62],dark=[24,54,41],muted=[113,128,116],line=[220,228,220];
-  const br=v=>money(Number.isFinite(Number(v))?Number(v):0),pct=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
-  const header=()=>{doc.setFillColor(253,247,230);doc.rect(0,0,297,25,'F');doc.setTextColor(...green);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('PREÇO DO BOM',12,10);doc.setTextColor(...dark);doc.setFontSize(11);doc.text(title,285,10,{align:'right'});doc.setDrawColor(...green);doc.setLineWidth(.7);doc.line(12,16,285,16);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text((S.cfg.nome||'')+'  ·  Relatório de custos e preços  ·  '+new Date().toLocaleDateString('pt-BR'),12,22);};
-  header();
-  let y=31;
+  const br=v=>money(Number.isFinite(Number(v))?Number(v):0);
+  const header=()=>{doc.setFillColor(253,247,230);doc.rect(0,0,297,25,'F');doc.setTextColor(...green);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('PREÇO DO BOM',12,10);doc.setTextColor(...dark);doc.setFontSize(11);doc.text(title,285,10,{align:'right'});doc.setDrawColor(...green);doc.setLineWidth(.7);doc.line(12,16,285,16);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text((S.cfg.nome||'')+'  ·  Custos de produção  ·  '+new Date().toLocaleDateString('pt-BR'),12,22);};
+  header();let y=31;
   chosen.forEach((p,index)=>{
-   const c=calc(p),rend=Math.max(1,Number(p.rend)||1),portion=Math.max(1,Math.floor(Number(p.porcao)||1)),adopted=Number(p.final)>0?Number(p.final):c.ad,unit=p.unidadeNome||'unidades',portionName=p.porcaoNome||'porção';
+   const c=calc(p),rend=Math.max(1,Number(p.rend)||1),unit=p.unidadeNome||'unidades';
    if(index>0){doc.addPage();header();y=31;}
    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...dark);doc.text(p.nome||'Produto sem nome',12,y+5);
-   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);doc.text('Categoria: '+(p.cat||'Outros')+'  |  Rendimento: '+rend+' '+unit,12,y+10);
-   doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...green);doc.text('Preço praticado: '+br(adopted)+' / unidade',285,y+5,{align:'right'});
-   y+=14;
-   const table=(heading,sub,body)=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...green);doc.text(heading,12,y+3);y+=5;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text(sub,12,y+1);y+=3;doc.autoTable({startY:y,head:[['INFORMAÇÃO','VALOR']],body,theme:'grid',margin:{left:12,right:12},styles:{font:'helvetica',fontSize:8,cellPadding:2.1,textColor:dark,lineColor:line,lineWidth:.15},headStyles:{fillColor:[229,241,228],textColor:green,fontStyle:'bold'},alternateRowStyles:{fillColor:[253,250,241]},columnStyles:{0:{cellWidth:180},1:{halign:'right',fontStyle:'bold'}}});y=doc.lastAutoTable.finalY+6;};
-   table('1. CUSTOS DE PRODUÇÃO','Quanto custa produzir este produto?',[
-    ['Custo dos ingredientes',br(c.ing)],['Embalagem e outros custos',br(p.emb)],['Mão de obra',br(p.mo)],['Gás, água e energia',br(p.gas)],['Máquina e manutenção',br(p.maquina)],['Custo total do lote',br(c.total)],['Custo por unidade',br(c.un)]
-   ]);
-   table('2. PREÇOS DE VENDA','Compare o valor calculado pelo sistema com o preço praticado.',[
-    ['Preço sugerido por unidade',br(c.sug)],['Preço praticado por unidade',br(adopted)],['Lucro estimado por unidade',br(c.luc)],['Margem de lucro',pct(c.mg)],['CMV — percentual do preço comprometido com o custo',pct(c.cmv)]
-   ]);
-   table('3. LOTE E PORÇÃO','Quanto pode faturar com a produção e com a venda por porção?',[
-    ['Quantidade produzida',rend+' '+unit],['Faturamento do lote pelo preço sugerido',br(c.sug*rend)],['Faturamento do lote pelo preço praticado',br(adopted*rend)],['Lucro estimado do lote',br(c.luc*rend)],['Quantidade por '+portionName,portion+' '+unit],['Preço da '+portionName,br(adopted*portion)],['Lucro estimado por '+portionName,br(c.luc*portion)]
-   ]);
-   table('4. DELIVERY E PROMOÇÃO','Valores conforme as taxas e descontos configurados.',[
-    ['Preço sugerido com delivery',br(c.sugD)],['Preço promocional',br(c.pd)],['Lucro estimado na promoção',br(c.lucD)]
-   ]);
-   const tiers=p.tiers||[];
-   if(tiers.length)table('5. ATACADO E DESCONTOS POR QUANTIDADE','Condições cadastradas para compras maiores.',tiers.map((t,i)=>{const q=Math.max(1,Number(t.q)||1),d=Math.max(0,Number(t.d)||0),price=adopted*(1-d/100),profit=price-c.un-price*c.tx/100;return ['Condição '+(i+1)+' — a partir de '+q+' '+unit+' ('+d+'% de desconto)','Preço/un.: '+br(price)+'  |  Total mínimo: '+br(price*q)+'  |  Lucro/un.: '+br(profit)];}));
-   else table('5. ATACADO E DESCONTOS POR QUANTIDADE','Condições cadastradas para compras maiores.',[['Faixas de atacado','Nenhuma condição cadastrada']]);
-   if(c.luc<-.005||c.lucD<-.005){doc.setFillColor(255,240,237);doc.roundedRect(12,y,273,10,2,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(199,40,28);doc.text('ATENÇÃO: esta configuração pode gerar prejuízo. Revise os custos e os preços.',15,y+6.5);}
+   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);doc.text('Categoria: '+(p.cat||'Outros')+'  |  Rendimento do lote: '+rend+' '+unit,12,y+10);
+   y+=15;
+   doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...green);doc.text('DETALHAMENTO DOS CUSTOS',12,y);y+=4;
+   doc.autoTable({startY:y,head:[['INFORMAÇÃO','CUSTO']],body:[
+    ['Custo dos ingredientes',br(c.ing)],
+    ['Embalagem e outros custos',br(p.emb)],
+    ['Mão de obra',br(p.mo)],
+    ['Gás, água e energia',br(p.gas)],
+    ['Máquina e manutenção',br(p.maquina)],
+    ['Custo total do lote',br(c.total)],
+    ['Custo por unidade',br(c.un)],
+    ['Custo por porção (25 unidades)',br(c.un*25)],
+    ['Custo por embalagem (16 unidades)',br(c.un*16)]
+   ],theme:'grid',margin:{left:12,right:12},styles:{font:'helvetica',fontSize:9,cellPadding:3,textColor:dark,lineColor:line,lineWidth:.15},headStyles:{fillColor:[229,241,228],textColor:green,fontStyle:'bold'},alternateRowStyles:{fillColor:[253,250,241]},columnStyles:{0:{cellWidth:180},1:{halign:'right',fontStyle:'bold'}}});
+   y=doc.lastAutoTable.finalY+8;
   });
-  for(let n=1;n<=doc.getNumberOfPages();n++){doc.setPage(n);doc.setDrawColor(...line);doc.line(12,199,285,199);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text('Preço do Bom · Valores calculados com base nos dados cadastrados.',12,204);doc.text('Página '+n+' de '+doc.getNumberOfPages(),285,204,{align:'right'});}
-  const safe=title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'tabela-de-precos';
+  for(let n=1;n<=doc.getNumberOfPages();n++){doc.setPage(n);doc.setDrawColor(...line);doc.line(12,199,285,199);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text('Preço do Bom · Valores calculados com base nos custos cadastrados.',12,204);doc.text('Página '+n+' de '+doc.getNumberOfPages(),285,204,{align:'right'});}
+  const safe=title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'tabela-de-custos';
   doc.save(safe+'.pdf');close();
  };
 }
+
 function pricing(){let items=prods().map(i=>({i,c:calc(i)})).sort((a,b)=>(a.c.mg||0)-(b.c.mg||0));$('#gb-pricing').innerHTML=panel('Simulador de aumento de custos','<div class="gb-form"><div><label>Aumento de custos (%)</label><input id="gb-rise" type="number" value="10" min="-90" max="500"></div><div><label>Lucro desejado (%)</label><input id="gb-margin" type="number" value="'+Number(S.cfg.lucro||0)+'" min="0" max="90"></div><button class="p" id="gb-sim">Simular</button></div><div id="gb-sim-out"></div>')+panel('Análise de margem e oportunidades',items.length?table(['Produto','Custo','Preço atual','Margem','Preço sugerido','Diferença'],items.map(({i,c})=>'<tr><td>'+esc(i.nome)+'</td><td>'+money(c.un)+'</td><td>'+money(c.ad)+'</td><td class="'+(c.mg<S.cfg.lucro?'gb-bad':'gb-good')+'">'+(Number(c.mg)||0).toFixed(1)+'%</td><td>'+money(c.sug)+'</td><td class="'+(c.ad<c.sug?'gb-bad':'gb-good')+'">'+money(c.sug-c.ad)+'</td></tr>').join('')):empty('Cadastre produtos.'));$('#gb-sim').onclick=()=>{let rise=+$('#gb-rise').value,margin=+$('#gb-margin').value,tx=(S.cfg.fm==='R$'?0:Number(S.cfg.fixo||0))+Number(S.cfg.imp||0)+Number(S.cfg.cartao||0),den=1-(tx+margin)/100;if(!Number.isFinite(rise)||rise< -90||rise>500||!Number.isFinite(margin)||margin<0||margin>90||den<=0)return $('#gb-sim-out').innerHTML='<p class="gb-bad">Percentuais inválidos ou taxas + lucro acima de 100%.</p>';$('#gb-sim-out').innerHTML=table(['Produto','Custo simulado','Preço atual','Novo preço'],prods().map(i=>{let c=calc(i),p=c.un*(1+rise/100)/den;return '<tr><td>'+esc(i.nome)+'</td><td>'+money(c.un*(1+rise/100))+'</td><td>'+money(c.ad)+'</td><td><b>'+money(p)+'</b></td></tr>'}).join(''))};$('#gb-sim').click();}
 function goals(){
  const x=g(),now=new Date(),month=localKey(new Date(now.getFullYear(),now.getMonth(),1)).slice(0,7),monthSales=g().sales.filter(v=>String(v.date||'').startsWith(month)),revenue=sum(monthSales,'total'),goal=Number(x.monthlyGoal)||0,remaining=Math.max(0,goal-revenue),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),day=now.getDate(),elapsed=Math.max(1,day),progress=goal>0?Math.min(100,revenue/goal*100):0,expected=goal*day/days,pace=expected>0?revenue/expected*100:0,avg=revenue/elapsed,needed=remaining/Math.max(1,days-day);
