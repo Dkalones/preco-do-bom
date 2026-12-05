@@ -1534,14 +1534,14 @@ function refresh(){
   renderList();save();
 }
 function rows(){return S.items.map(it=>{const c=calc(it);return{Item:it.nome,Categoria:it.cat,Rendimento:num(it.rend),'Unidades/porção':num(it.porcao)||1,'Custo do lote (R$)':+c.total.toFixed(2),'Custo/un (R$)':+c.un.toFixed(2),'Preço sugerido/porção (R$)':+((c.sug||0)*(num(it.porcao)||1)).toFixed(2),'Lucro/porção (R$)':+((c.luc||0)*(num(it.porcao)||1)).toFixed(2),'Preço sugerido (R$)':+(c.sug||0).toFixed(2),'Preço delivery (R$)':+(c.sugD||0).toFixed(2),'Preço adotado (R$)':+(c.ad||0).toFixed(2),'Preço c/ desc. sazonal (R$)':+(c.pd||0).toFixed(2),'Lucro/un (R$)':+(c.luc||0).toFixed(2),'Margem (%)':+(c.mg||0).toFixed(1),'CMV (%)':+(c.cmv||0).toFixed(1)}})}
-function priceTableData(){return S.items.map(it=>{const c=calc(it),unit=it.unidadeNome||'unidade',price=Number(c.ad)||Number(c.sug)||0;return{Produto:it.nome||'Produto',Categoria:it.cat||'Outros',Unidade:unit,PrecoUnidade:price,PrecoPorcao25:price*25,PrecoEmbalagem16:price*16}})}
+function priceTableData(){return S.items.map(it=>{const c=calc(it),unit=it.unidadeNome||'unidade',price=Number(c.ad)||Number(c.sug)||0;return{Produto:it.nome||'Produto',Categoria:it.cat||'Outros',Unidade:unit,PrecoUnidade:price,PrecoPorcao25:price*25,PrecoEmbalagem16:price*16,PrecoQuantidade100:price*100}})}
 function renderPriceTable(filter=''){
  const box=$('#gb-price-table');if(!box)return;
  const q=String(filter||'').trim().toLocaleLowerCase('pt-BR');
  const data=priceTableData().filter(x=>x.PrecoUnidade>0&&(x.Produto+' '+x.Categoria).toLocaleLowerCase('pt-BR').includes(q));
  if(!S.items.length){box.innerHTML='<div class="empty"><h2>Nenhum produto cadastrado</h2><p>Os produtos cadastrados aparecerão aqui para montar sua tabela de preços.</p><button class="p" data-price-go="itens">Cadastrar produto</button></div>';box.querySelector('[data-price-go]')?.addEventListener('click',()=>show('itens'));return}
  if(!data.length){box.innerHTML='<p class="tip">Não encontramos produtos com esse nome. Tente outra busca.</p>';return}
- box.innerHTML='<div class="price-catalog-intro"><div><h2>Conheça nossas opções</h2><p>Compare os formatos e escolha o que combina com seu pedido.</p></div><span class="price-catalog-count">'+data.length+' '+(data.length===1?'produto disponível':'produtos disponíveis')+'</span></div><div class="table-wrap" style="overflow:auto"><table class="price-catalog-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço por unidade</th><th>Porção (25 unidades)</th><th>Embalagem (16 unidades)</th></tr></thead><tbody>'+data.map(x=>'<tr><td><span class="price-catalog-product">'+esc(x.Produto)+'</span></td><td><span class="price-catalog-category">'+esc(x.Categoria)+'</span></td><td><span class="price-catalog-unit">'+brl(x.PrecoUnidade)+'</span><small style="display:block;color:var(--mut);font-size:10px;margin-top:3px">Cada '+esc(x.Unidade)+'</small></td><td><span class="price-catalog-total">'+brl(x.PrecoPorcao25)+'</span></td><td><span class="price-catalog-total">'+brl(x.PrecoEmbalagem16)+'</span></td></tr>').join('')+'</tbody></table></div><div class="price-catalog-note"><span aria-hidden="true">♡</span><p>Gostou de alguma opção? Escolha a quantidade desejada e fale com nossa equipe para fazer seu pedido. Consulte a disponibilidade.</p></div>';
+ box.innerHTML='<div class="price-catalog-intro"><div><h2>Conheça nossas opções</h2><p>Compare os formatos e escolha o que combina com seu pedido.</p></div><span class="price-catalog-count">'+data.length+' '+(data.length===1?'produto disponível':'produtos disponíveis')+'</span></div><div class="table-wrap" style="overflow:auto"><table class="price-catalog-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço por unidade</th><th>Porção (25 unidades)</th><th>Embalagem (16 unidades)</th><th>Pedido (100 unidades)</th></tr></thead><tbody>'+data.map(x=>'<tr><td><span class="price-catalog-product">'+esc(x.Produto)+'</span></td><td><span class="price-catalog-category">'+esc(x.Categoria)+'</span></td><td><span class="price-catalog-unit">'+brl(x.PrecoUnidade)+'</span><small style="display:block;color:var(--mut);font-size:10px;margin-top:3px">Cada '+esc(x.Unidade)+'</small></td><td><span class="price-catalog-total">'+brl(x.PrecoPorcao25)+'</span></td><td><span class="price-catalog-total">'+brl(x.PrecoEmbalagem16)+'</span></td><td><span class="price-catalog-total">'+brl(x.PrecoQuantidade100)+'</span></td></tr>').join('')+'</tbody></table></div><div class="price-catalog-note"><span aria-hidden="true">♡</span><p>Gostou de alguma opção? Escolha a quantidade desejada e fale com nossa equipe para fazer seu pedido. Consulte a disponibilidade.</p></div>';
 }
 function exportPriceTableExcel(){
  if(!S.items.length)return toast('Cadastre ao menos um produto primeiro');
@@ -1549,12 +1549,12 @@ function exportPriceTableExcel(){
  const q=String($('#gb-price-search')?.value||'').trim().toLocaleLowerCase('pt-BR');
  const data=priceTableData().filter(x=>x.PrecoUnidade>0&&(x.Produto+' '+x.Categoria).toLocaleLowerCase('pt-BR').includes(q));
  if(!data.length)return toast('Não há produtos com preço para exportar.');
- const rows=[['Produto','Categoria','Preço por unidade (R$)','Porção - 25 unidades (R$)','Embalagem - 16 unidades (R$)'],...data.map(x=>[x.Produto,x.Categoria,+x.PrecoUnidade.toFixed(2),+x.PrecoPorcao25.toFixed(2),+x.PrecoEmbalagem16.toFixed(2)])];
+ const rows=[['Produto','Categoria','Preço por unidade (R$)','Porção - 25 unidades (R$)','Embalagem - 16 unidades (R$)','Pedido - 100 unidades (R$)'],...data.map(x=>[x.Produto,x.Categoria,+x.PrecoUnidade.toFixed(2),+x.PrecoPorcao25.toFixed(2),+x.PrecoEmbalagem16.toFixed(2),+x.PrecoQuantidade100.toFixed(2)])];
  const ws=XLSX.utils.aoa_to_sheet(rows);
- ws['!cols']=[{wch:38},{wch:20},{wch:22},{wch:29},{wch:31}];
- ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:4}})};
+ ws['!cols']=[{wch:34},{wch:18},{wch:20},{wch:25},{wch:27},{wch:27}];
+ ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:5}})};
  ws['!freeze']={xSplit:0,ySplit:1};
- for(let row=1;row<rows.length;row++)for(let col=2;col<5;col++){const cell=ws[XLSX.utils.encode_cell({r:row,c:col})];if(cell)cell.z='"R$" #,##0.00';}
+ for(let row=1;row<rows.length;row++)for(let col=2;col<6;col++){const cell=ws[XLSX.utils.encode_cell({r:row,c:col})];if(cell)cell.z='"R$" #,##0.00';}
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Tabela de preços');
  wb.Props={Title:'Tabela de preços - '+(S.cfg.nome||'Preço do Bom'),Subject:'Catálogo comercial de produtos',Author:'Preço do Bom'};
  XLSX.writeFile(wb,'tabela-de-precos.xlsx');toast('Planilha Excel gerada com sucesso!');
@@ -1572,13 +1572,14 @@ function printPriceTable(){
   doc.setTextColor(97,117,104);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Confira nossos produtos e escolha a opção ideal para seu pedido.',20,42);
   doc.autoTable({
    startY:49,
-   head:[['Produto','Categoria','Preço por unidade','Porção (25 unidades)','Embalagem (16 unidades)']],
-   body:data.map(x=>[x.Produto,x.Categoria,brl(x.PrecoUnidade),brl(x.PrecoPorcao25),brl(x.PrecoEmbalagem16)]),
+   head:[['Produto','Categoria','Preço por unidade','Porção (25 unidades)','Embalagem (16 unidades)','Pedido (100 unidades)']],
+   body:data.map(x=>[x.Produto,x.Categoria,brl(x.PrecoUnidade),brl(x.PrecoPorcao25),brl(x.PrecoEmbalagem16),brl(x.PrecoQuantidade100)]),
    theme:'grid',
    margin:{left:14,right:14},
    styles:{font:'helvetica',fontSize:9,cellPadding:3.5,textColor:[36,55,45],lineColor:[226,233,226],lineWidth:.2, valign:'middle'},
    headStyles:{fillColor:[239,246,239],textColor:[55,91,66],fontStyle:'bold',fontSize:8},
-   columnStyles:{0:{cellWidth:65,fontStyle:'bold'},1:{cellWidth:42},2:{cellWidth:42,halign:'right'},3:{cellWidth:48,halign:'right'},4:{cellWidth:50,halign:'right'}},
+   columnStyles:{0:{cellWidth:65,fontStyle:'bold'},1:{cellWidth:42},2:{cellWidth:42,halign:'right'},3:{cellWidth:48,halign:'right'},4:{cellWidth:42,halign:'right'},5:{cellWidth:42,halign:'right'}},
+
    alternateRowStyles:{fillColor:[249,251,248]},
    didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(125);doc.text('Preço do Bom  •  '+new Date().toLocaleDateString('pt-BR'),14,doc.internal.pageSize.getHeight()-7)}
   });
