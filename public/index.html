@@ -1553,7 +1553,35 @@ function exportPriceTableExcel(){
  wb.Props={Title:'Tabela de preços - '+(S.cfg.nome||'Preço do Bom'),Subject:'Catálogo comercial de produtos',Author:'Preço do Bom'};
  XLSX.writeFile(wb,'tabela-de-precos.xlsx');toast('Planilha Excel gerada com sucesso!');
 }
-function printPriceTable(){if(!S.items.length)return toast('Cadastre ao menos um produto primeiro');const data=priceTableData(),w=window.open('','_blank');if(!w)return toast('Permita pop-ups para gerar a tabela');const body=data.map(x=>'<tr><td><strong>'+esc(x.Produto)+'</strong></td><td>'+esc(x.Categoria)+'</td><td><strong>'+brl(x.PrecoUnidade)+'</strong><small>Cada '+esc(x.Unidade)+'</small></td><td><strong>'+brl(x.PrecoPorcao25)+'</strong></td><td><strong>'+brl(x.PrecoEmbalagem16)+'</strong></td></tr>').join('');w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tabela de preços</title><style>@page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#24372d;margin:0}header{padding:20px 22px;background:#eff6ef;border-radius:14px;margin-bottom:22px}header .brand{font-size:10px;letter-spacing:2px;font-weight:bold;color:#25834d;text-transform:uppercase;margin-bottom:9px}h1{font-size:25px;margin:0 0 7px;color:#193d2b}header p{font-size:12px;color:#617568;margin:0}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#42614d;background:#eff6ef}th,td{padding:12px 9px;border-bottom:1px solid #e2e9e2}td{font-size:11px}td strong{font-size:12px;color:#1e5034}td small{display:block;font-size:9px;color:#77857b;margin-top:4px}.foot{margin-top:22px;padding:14px;border-radius:10px;background:#f6f8f5;color:#5d6e62;font-size:11px;line-height:1.5}.date{font-size:9px;color:#849187;margin-top:18px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><div class="brand">Tabela de preços</div><h1>'+esc(S.cfg.nome||'Nossas opções')+'</h1><p>Confira nossos produtos e escolha a opção ideal para seu pedido.</p></header><table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço por unidade</th><th>Porção · 25 unidades</th><th>Embalagem · 16 unidades</th></tr></thead><tbody>'+body+'</tbody></table><div class="foot">Para fazer seu pedido, escolha o produto e o formato desejado. Consulte a disponibilidade.</div><div class="date">Tabela atualizada em '+new Date().toLocaleDateString('pt-BR')+'</div><script>window.onload=function(){window.print()}<\\/script></body></html>');w.document.close()}
+function printPriceTable(){
+ const data=priceTableData().filter(x=>x.PrecoUnidade>0);
+ if(!data.length)return toast('Não há produtos com preço para gerar o PDF.');
+ try{
+  if(!window.jspdf?.jsPDF)return toast('O gerador de PDF não carregou. Atualize a página e tente novamente.');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const pageW=doc.internal.pageSize.getWidth();
+  doc.setFillColor(239,246,239);doc.roundedRect(14,10,pageW-28,25,3,3,'F');
+  doc.setTextColor(37,131,77);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('CATÁLOGO COMERCIAL',20,18);
+  doc.setTextColor(25,61,43);doc.setFontSize(19);doc.text(String(S.cfg.nome||'Tabela de preços'),20,27);
+  doc.setTextColor(97,117,104);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Confira nossos produtos e escolha a opção ideal para seu pedido.',20,42);
+  doc.autoTable({
+   startY:49,
+   head:[['Produto','Categoria','Preço por unidade','Porção (25 unidades)','Embalagem (16 unidades)']],
+   body:data.map(x=>[x.Produto,x.Categoria,brl(x.PrecoUnidade),brl(x.PrecoPorcao25),brl(x.PrecoEmbalagem16)]),
+   theme:'grid',
+   margin:{left:14,right:14},
+   styles:{font:'helvetica',fontSize:9,cellPadding:3.5,textColor:[36,55,45],lineColor:[226,233,226],lineWidth:.2, valign:'middle'},
+   headStyles:{fillColor:[239,246,239],textColor:[55,91,66],fontStyle:'bold',fontSize:8},
+   columnStyles:{0:{cellWidth:65,fontStyle:'bold'},1:{cellWidth:42},2:{cellWidth:42,halign:'right'},3:{cellWidth:48,halign:'right'},4:{cellWidth:50,halign:'right'}},
+   alternateRowStyles:{fillColor:[249,251,248]},
+   didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(125);doc.text('Preço do Bom  •  '+new Date().toLocaleDateString('pt-BR'),14,doc.internal.pageSize.getHeight()-7)}
+  });
+  const noteY=doc.lastAutoTable.finalY+9;
+  if(noteY<doc.internal.pageSize.getHeight()-13){doc.setFontSize(8);doc.setTextColor(95,110,98);doc.text('Para fazer seu pedido, escolha o produto e o formato desejado. Consulte a disponibilidade.',14,noteY)}
+  doc.save('tabela-de-precos.pdf');
+  toast('PDF gerado! Verifique seus downloads.');
+ }catch(err){console.error(err);toast('Não foi possível gerar o PDF. Tente atualizar a página.');}
+}
 function out(name,data){
   try{
     const blob=data instanceof Blob?data:new Blob([data],{type:
