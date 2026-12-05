@@ -1492,7 +1492,7 @@ function renderEd(){
     <section class="charge-box" aria-label="Simulador de preço">
       <div class="charge-head"><div><span class="charge-kicker">SIMULADOR DE PREÇO</span><h3>Quero cobrar</h3><p>Informe quanto pretende cobrar. O resultado é recalculado na hora.</p></div><span id="r-charge-status" class="charge-status">PREÇO SUGERIDO</span></div>
       <label for="r-charge-input" id="r-charge-label">Preço de venda por ${esc(it.unidadeNome||'unidade')} (R$) ${tip('O valor informado acompanha a opção selecionada em Visualizar preço em. Os cálculos internos são convertidos para o preço por unidade.')}</label>
-      <div class="charge-input-wrap"><span>R$</span><input id="r-charge-input" type="number" min="0" step="0.01" data-charge value="${((num(it.simulatedPrice)>0?num(it.simulatedPrice):num(it.final))*(it.priceMode==='lote'?Math.max(1,num(it.rend)||1):(it.priceMode==='porcao'?Math.max(1,num(it.porcao)||1):1))||'')}" placeholder="Ex.: 5,00"></div>
+      <div class="charge-input-wrap"><span>R$</span><input id="r-charge-input" type="text" inputmode="decimal" autocomplete="off" data-charge value="${((num(it.simulatedPrice)>0?num(it.simulatedPrice):num(it.final))*(it.priceMode==='lote'?Math.max(1,num(it.rend)||1):(it.priceMode==='porcao'?Math.max(1,num(it.porcao)||1):1))||'')}" placeholder="Ex.: 5,00"></div>
       <div class="charge-actions"><button type="button" data-act="r90">Arredondar para ,90</button><button type="button" data-act="rint">Arredondar para inteiro</button><button type="button" data-act="rsug">Usar preço sugerido</button></div>
       <div class="charge-results">
         <div><span>Lucro por unidade</span><b id="r-charge-unit"></b></div>
@@ -1639,14 +1639,15 @@ $('#addCroqueteCamarao').onclick=()=>addSalgadoDemo('croquete');
 $('#addMiniChurros').onclick=addMiniChurrosDemo;
 $('#add').onclick=()=>{show('itens');const it={id:'i'+Date.now(),nome:'',cat:'',loteNome:'Lote de produção',unidadeNome:'unidades',porcaoNome:'porção',rend:1,porcao:1,emb:0,mo:0,gas:0,maquina:0,final:'',ings:[newIng()]};S.items.push(it);S.sel=it.id;renderList();renderEd();save();$('#ed input')?.focus()};
 $('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d){S.sel=d.dataset.id;renderList();renderEd();$('#ed').scrollIntoView({behavior:'smooth'})}};
+const applyChargeValue=(it,t)=>{const raw=String(t.value??'').trim(),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;it.simulatedPrice=raw===''?'':(Math.max(0,num(raw))/scale).toFixed(6)};
 $('#ed').addEventListener('input',e=>{const it=cur(),t=e.target;if(!it)return;
+  if(t.hasAttribute('data-charge')){applyChargeValue(it,t);refresh();return}
   if(t.dataset.f)it[t.dataset.f]=t.value;
-  else if(t.hasAttribute('data-charge')){const q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;it.simulatedPrice=num(t.value)>0?(num(t.value)/scale).toFixed(6):''}
   else if(t.dataset.t)it.tiers[+t.closest('[data-ti]').dataset.ti][t.dataset.t]=t.value;
   else if(t.dataset.g){const g=it.ings[+t.closest('[data-k]').dataset.k],f=t.dataset.g;
     if(['preco','qtd','un'].includes(f)&&g.n.trim()){const b={...eff(g),[f]:t.value};S.lib[g.n.trim().toLowerCase()]={n:g.n.trim(),preco:b.preco,qtd:b.qtd,un:b.un}}else g[f]=t.value}
   refresh()});
-$('#ed').addEventListener('change',e=>{const it=cur(),t=e.target;if(!it||!t.dataset.g)return;
+$('#ed').addEventListener('change',e=>{const it=cur(),t=e.target;if(!it)return;if(t.hasAttribute('data-charge')){applyChargeValue(it,t);refresh();save();return}if(!t.dataset.g)return;
   const k=+t.closest('[data-k]').dataset.k,g=it.ings[k],key=g.n.trim().toLowerCase();
   if(t.dataset.g==='n'){
     if(key){if(!S.lib[key]&&num(g.preco)>0)S.lib[key]={n:g.n.trim(),preco:g.preco,qtd:g.qtd,un:g.un};
