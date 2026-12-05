@@ -133,7 +133,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 20px 28px}
 .price-catalog-intro h2{font:800 20px var(--fd);letter-spacing:-.45px;margin:0 0 4px}
 .price-catalog-intro p{margin:0;color:var(--mut);font-size:13px}
 .price-catalog-count{padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--pri);font-size:12px;font-weight:800}
-.price-catalog-table{width:100%;min-width:740px;border-collapse:separate;border-spacing:0;font-size:13px}
+.price-catalog-table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;font-size:13px}
 .price-catalog-table th{padding:13px 12px;background:var(--soft);color:var(--mut);font-size:10px;letter-spacing:.55px;text-transform:uppercase;white-space:nowrap}
 .price-catalog-table th:first-child{border-radius:10px 0 0 0}.price-catalog-table th:last-child{border-radius:0 10px 0 0}
 .price-catalog-table td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -1578,7 +1578,7 @@ function printPriceTable(){
    margin:{left:14,right:14},
    styles:{font:'helvetica',fontSize:9,cellPadding:3.5,textColor:[36,55,45],lineColor:[226,233,226],lineWidth:.2, valign:'middle'},
    headStyles:{fillColor:[239,246,239],textColor:[55,91,66],fontStyle:'bold',fontSize:8},
-   columnStyles:{0:{cellWidth:65,fontStyle:'bold'},1:{cellWidth:42},2:{cellWidth:42,halign:'right'},3:{cellWidth:48,halign:'right'},4:{cellWidth:42,halign:'right'},5:{cellWidth:42,halign:'right'}},
+   columnStyles:{0:{cellWidth:55,fontStyle:'bold'},1:{cellWidth:34},2:{cellWidth:37,halign:'right'},3:{cellWidth:42,halign:'right'},4:{cellWidth:42,halign:'right'},5:{cellWidth:42,halign:'right'}},
 
    alternateRowStyles:{fillColor:[249,251,248]},
    didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(125);doc.text('Preço do Bom  •  '+new Date().toLocaleDateString('pt-BR'),14,doc.internal.pageSize.getHeight()-7)}
