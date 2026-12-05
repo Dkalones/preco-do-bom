@@ -90,7 +90,7 @@ function priceTableDialog(){
    y=doc.lastAutoTable.finalY+8;
   });
   for(let n=1;n<=doc.getNumberOfPages();n++){doc.setPage(n);doc.setDrawColor(...line);doc.line(12,199,285,199);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text('Preço do Bom · Valores calculados com base nos custos cadastrados.',12,204);doc.text('Página '+n+' de '+doc.getNumberOfPages(),285,204,{align:'right'});}
-  const safe=title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'tabela-de-custos';
+  const safe=title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'tabela-de-custos';
   doc.save(safe+'.pdf');close();
  };
 }
