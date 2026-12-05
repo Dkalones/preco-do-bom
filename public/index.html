@@ -1227,6 +1227,7 @@ footer{color:#849084}
     </div>
     <div class="nav-group"><div class="nav-label">VENDAS</div>
       <button data-v="cardapio"><svg viewBox="0 0 24 24"><path d="M4 3v8M7 3v8M4 7h3M5.5 11v10M13 3v18M13 3c4 2 4 7 0 9"/></svg><span>Cardápio</span></button>
+      <button data-v="precos"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h16"/><path d="M17 14v6m-3-3h6"/></svg><span>Tabela de preços</span></button>
       <button data-v="vendas"><svg viewBox="0 0 24 24"><path d="M4 5h16l-1.5 14h-13L4 5zM8 9v0M16 9v0M9 14h6"/></svg><span>Vendas</span></button>
       <button data-v="inteligencia"><svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9 22h6M9 9a3 3 0 0 1 3-3"/></svg><span>Preços e margens</span></button>
     </div>
@@ -1264,6 +1265,13 @@ footer{color:#849084}
   <section class="view" id="v-cardapio" hidden>
     <div class="ph"><div><h1>Cardápio</h1><p class="sub2">Monte uma apresentação simples dos produtos disponíveis para seus clientes.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="gb-menu-print">Imprimir cardápio</button><button class="p" id="gb-price-table-open">Imprimir tabela de preços</button></div></div>
     <div id="gb-menu"></div>
+  </section>
+  <section class="view" id="v-precos" hidden>
+    <div class="ph"><div><h1>Tabela de preços</h1><p class="sub2">Consulte e compartilhe os preços de venda dos produtos cadastrados.</p></div><div class="ex"><button id="gb-price-print">Imprimir / PDF</button><button class="p" id="gb-price-excel">Baixar Excel</button></div></div>
+    <div class="card">
+      <div class="g2" style="align-items:end"><div><label for="gb-price-search">Buscar produto</label><input id="gb-price-search" type="search" placeholder="Digite o nome ou a categoria..."></div><div><p class="tip" style="margin:0">Os valores são atualizados automaticamente a partir dos preços adotados em Produtos e receitas.</p></div></div>
+      <div id="gb-price-table" style="margin-top:16px"></div>
+    </div>
   </section>
   <section class="view" id="v-inteligencia" hidden>
     <div class="ph"><div><h1>Inteligência de preços</h1><p class="sub2">Encontre produtos com margem baixa e simule mudanças nos custos.</p></div></div>
@@ -1502,6 +1510,10 @@ function refresh(){
   renderList();save();
 }
 function rows(){return S.items.map(it=>{const c=calc(it);return{Item:it.nome,Categoria:it.cat,Rendimento:num(it.rend),'Unidades/porção':num(it.porcao)||1,'Custo do lote (R$)':+c.total.toFixed(2),'Custo/un (R$)':+c.un.toFixed(2),'Preço sugerido/porção (R$)':+((c.sug||0)*(num(it.porcao)||1)).toFixed(2),'Lucro/porção (R$)':+((c.luc||0)*(num(it.porcao)||1)).toFixed(2),'Preço sugerido (R$)':+(c.sug||0).toFixed(2),'Preço delivery (R$)':+(c.sugD||0).toFixed(2),'Preço adotado (R$)':+(c.ad||0).toFixed(2),'Preço c/ desc. sazonal (R$)':+(c.pd||0).toFixed(2),'Lucro/un (R$)':+(c.luc||0).toFixed(2),'Margem (%)':+(c.mg||0).toFixed(1),'CMV (%)':+(c.cmv||0).toFixed(1)}})}
+function priceTableData(){return S.items.map(it=>{const c=calc(it),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;return{Produto:it.nome||'Sem nome',Categoria:it.cat||'—',Apresentacao:mode==='lote'?(it.loteNome||'Lote'):mode==='porcao'?(it.porcaoNome||'Porção'):(it.unidadeNome||'Unidade'),Preco:Number((c.ad||0)*scale)}})}
+function renderPriceTable(filter=''){const box=$('#gb-price-table');if(!box)return;const q=String(filter||'').trim().toLocaleLowerCase('pt-BR'),data=priceTableData().filter(x=>(x.Produto+' '+x.Categoria+' '+x.Apresentacao).toLocaleLowerCase('pt-BR').includes(q));if(!S.items.length){box.innerHTML='<div class="empty"><h2>Nenhum produto cadastrado</h2><p>Cadastre os produtos em Produtos e receitas. Eles aparecerão aqui automaticamente.</p><button class="p" data-price-go="itens">Cadastrar produto</button></div>';box.querySelector('[data-price-go]')?.addEventListener('click',()=>show('itens'));return}if(!data.length){box.innerHTML='<p class="tip">Nenhum produto corresponde à busca.</p>';return}box.innerHTML='<div class="table-wrap" style="overflow:auto"><table class="gb-table" style="width:100%;min-width:480px"><thead><tr><th>Produto</th><th>Categoria</th><th>Apresentação</th><th style="text-align:right">Preço de venda</th></tr></thead><tbody>'+data.map(x=>'<tr><td><b>'+esc(x.Produto)+'</b></td><td>'+esc(x.Categoria)+'</td><td>'+esc(x.Apresentacao)+'</td><td style="text-align:right;font-weight:800;white-space:nowrap">'+brl(x.Preco)+'</td></tr>').join('')+'</tbody></table></div><p class="tip">'+data.length+' produto(s) listado(s) · Valores conforme o preço adotado no cadastro.</p>'}
+function exportPriceTableExcel(){if(!S.items.length)return toast('Cadastre ao menos um produto primeiro');const data=priceTableData().map(x=>({'Produto':x.Produto,'Categoria':x.Categoria,'Apresentação':x.Apresentacao,'Preço de venda (R$)':Number(x.Preco.toFixed(2))})),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Tabela de preços');XLSX.writeFile(wb,'tabela-de-precos.xlsx');toast('Tabela Excel gerada')}
+function printPriceTable(){if(!S.items.length)return toast('Cadastre ao menos um produto primeiro');const data=priceTableData(),w=window.open('','_blank');if(!w)return toast('Permita pop-ups para imprimir a tabela');const body=data.map(x=>'<tr><td>'+esc(x.Produto)+'</td><td>'+esc(x.Categoria)+'</td><td>'+esc(x.Apresentacao)+'</td><td>'+brl(x.Preco)+'</td></tr>').join('');w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Tabela de preços</title><style>body{font:14px Arial,sans-serif;color:#20352a;padding:28px}h1{margin:0 0 5px;color:#176b43}p{color:#66756b;margin:0 0 22px}table{width:100%;border-collapse:collapse}th{background:#176b43;color:white;text-align:left}th,td{padding:11px;border-bottom:1px solid #dfe6df}td:last-child,th:last-child{text-align:right;white-space:nowrap}@media print{body{padding:0}}</style></head><body><h1>'+esc(S.cfg.nome||'Tabela de preços')+'</h1><p>Tabela de preços · Atualizada em '+new Date().toLocaleDateString('pt-BR')+'</p><table><thead><tr><th>Produto</th><th>Categoria</th><th>Apresentação</th><th>Preço de venda</th></tr></thead><tbody>'+body+'</tbody></table><script>window.onload=function(){window.print()}<\/script></body></html>');w.document.close()}
 function out(name,data){
   try{
     const blob=data instanceof Blob?data:new Blob([data],{type:
@@ -1550,6 +1562,10 @@ $('#exp').onclick=e=>{const b=e.target.closest('[data-ex]');if(!b)return;const k
 ['fixo','imp','lucro','deliv','cartao','desc'].forEach(k=>{const e=$('#'+k);e.value=S.cfg[k]??0;e.oninput=()=>{S.cfg[k]=e.value;refresh();renderList();save()}});
 ['fm','dm'].forEach(k=>{const e=$('#'+k);e.value=S.cfg[k]||'%';e.onchange=()=>{S.cfg[k]=e.value;refresh();renderList();save()}});
 $('#addBolinhoQueijo').onclick=()=>addSalgadoDemo('bolinho');
+ $('#gb-price-table-open')?.addEventListener('click',()=>show('precos'));
+ $('#gb-price-search')?.addEventListener('input',e=>renderPriceTable(e.target.value));
+ $('#gb-price-excel')?.addEventListener('click',exportPriceTableExcel);
+ $('#gb-price-print')?.addEventListener('click',printPriceTable);
 $('#addCroqueteCamarao').onclick=()=>addSalgadoDemo('croquete');
 $('#addMiniChurros').onclick=addMiniChurrosDemo;
 $('#add').onclick=()=>{show('itens');const it={id:'i'+Date.now(),nome:'',cat:'',loteNome:'Lote de produção',unidadeNome:'unidades',porcaoNome:'porção',rend:1,porcao:1,emb:0,mo:0,gas:0,maquina:0,final:'',ings:[newIng()]};S.items.push(it);S.sel=it.id;renderList();renderEd();save();$('#ed input')?.focus()};
@@ -1580,7 +1596,7 @@ $('#ed').addEventListener('click',e=>{const it=cur(),t=e.target;if(!it)return;
   else if(t.dataset.act){const c=calc(it),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;if(t.dataset.act==='rsug')it.final='';else if(isFinite(c.sug)){const sugerido=c.sug*scale;let r=t.dataset.act==='r90'?Math.ceil(sugerido)-0.1:Math.ceil(sugerido);if(r<sugerido)r+=1;it.final=(r/scale).toFixed(6)}renderEd()}
   else if(t.id==='dup'){const n=JSON.parse(JSON.stringify(it));n.id='i'+Date.now();n.nome=(it.nome||'Item')+' (cópia)';S.items.push(n);S.sel=n.id;renderList();renderEd();save()}
   else if(t.id==='delItem'&&confirm('Excluir este item?')){S.items=S.items.filter(i=>i!==it);S.sel=S.items[0]?.id||null;renderList();renderEd();save()}});
-function show(v){document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelectorAll('.side [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='insumos')renderIns();if(v==='itens'){renderList();renderEd()}scrollTo(0,0)}
+function show(v){document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelectorAll('.side [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='insumos')renderIns();if(v==='itens'){renderList();renderEd()}if(v==='precos')renderPriceTable($('#gb-price-search')?.value||'');scrollTo(0,0)}
 document.querySelectorAll('.side [data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 const CALCS=[
