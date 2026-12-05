@@ -1451,7 +1451,7 @@ function calc(it){
   const total=ing+num(it.emb)+num(it.mo)+num(it.gas)+num(it.maquina), un=total/(num(it.rend)||1)+(S.cfg.fm==='R$'?num(S.cfg.fixo):0);
   const {fixo,imp,lucro,cartao}=S.cfg,fp=S.cfg.fm==='R$'?0:num(fixo),tx=fp+num(imp)+num(cartao),perc=tx+num(lucro);
   const sug=perc<100?un/(1-perc/100):NaN,dv=perc+num(S.cfg.deliv),sugD=dv<100?un/(1-dv/100):NaN;
-  const ad=num(it.final)>0?num(it.final):(S.cfg.a90&&isFinite(sug)?r90(sug):sug);
+  const originalPrice=num(it.final)>0?num(it.final):(S.cfg.a90&&isFinite(sug)?r90(sug):sug),ad=num(it.simulatedPrice)>0?num(it.simulatedPrice):originalPrice;
   const luc=ad-un-ad*tx/100,pd=ad-(S.cfg.dm==='R$'?num(S.cfg.desc):ad*num(S.cfg.desc)/100),lucD=pd-un-pd*tx/100;
   return {tx,pd,lucD,ing,total,un,perc,sug,sugD,ad,luc,mg:ad>0?luc/ad*100:NaN,cmv:ad>0?un/ad*100:NaN};
 }
@@ -1492,7 +1492,7 @@ function renderEd(){
     <section class="charge-box" aria-label="Simulador de preço">
       <div class="charge-head"><div><span class="charge-kicker">SIMULADOR DE PREÇO</span><h3>Quero cobrar</h3><p>Informe quanto pretende cobrar. O resultado é recalculado na hora.</p></div><span id="r-charge-status" class="charge-status">PREÇO SUGERIDO</span></div>
       <label for="r-charge-input" id="r-charge-label">Preço de venda por ${esc(it.unidadeNome||'unidade')} (R$) ${tip('O valor informado acompanha a opção selecionada em Visualizar preço em. Os cálculos internos são convertidos para o preço por unidade.')}</label>
-      <div class="charge-input-wrap"><span>R$</span><input id="r-charge-input" type="number" min="0" step="0.01" data-charge value="${(num(it.final)*(it.priceMode==='lote'?Math.max(1,num(it.rend)||1):(it.priceMode==='porcao'?Math.max(1,num(it.porcao)||1):1))||'')}" placeholder="Ex.: 5,00"></div>
+      <div class="charge-input-wrap"><span>R$</span><input id="r-charge-input" type="number" min="0" step="0.01" data-charge value="${((num(it.simulatedPrice)>0?num(it.simulatedPrice):num(it.final))*(it.priceMode==='lote'?Math.max(1,num(it.rend)||1):(it.priceMode==='porcao'?Math.max(1,num(it.porcao)||1):1))||'')}" placeholder="Ex.: 5,00"></div>
       <div class="charge-actions"><button type="button" data-act="r90">Arredondar para ,90</button><button type="button" data-act="rint">Arredondar para inteiro</button><button type="button" data-act="rsug">Usar preço sugerido</button></div>
       <div class="charge-results">
         <div><span>Lucro por unidade</span><b id="r-charge-unit"></b></div>
@@ -1518,7 +1518,7 @@ function refresh(){
   const m=$('#r-msg'),status=$('#r-charge-status'),chargeValues=[['r-charge-unit',c.luc],['r-charge-portion-price',c.ad*q],['r-charge-portion-profit',c.luc*q],['r-charge-batch-price',c.ad*rend],['r-charge-batch-profit',c.luc*rend]];
   chargeValues.forEach(([id,v])=>{const e=$('#'+id);if(e){e.textContent=brl(v);e.classList.toggle('loss',v<-.005);e.classList.toggle('good',v>=-.005)}});
   set('r-charge-margin',pc(c.mg));const marginEl=$('#r-charge-margin');if(marginEl){marginEl.classList.toggle('loss',c.luc<-.005);marginEl.classList.toggle('warn',c.luc>=-.005&&c.mg<num(S.cfg.lucro)-.05);marginEl.classList.toggle('good',c.mg>=num(S.cfg.lucro)-.05)}
-  const loss=c.luc<-.005,below=!loss&&c.mg<num(S.cfg.lucro)-.05,custom=num(it.final)>0;
+  const loss=c.luc<-.005,below=!loss&&c.mg<num(S.cfg.lucro)-.05,custom=num(it.simulatedPrice)>0||num(it.final)>0;
   if(status){status.textContent=loss?'PREJUÍZO':below?'ABAIXO DA META':custom?'PREÇO PERSONALIZADO':'PREÇO SUGERIDO';status.className='charge-status'+(loss?' loss':below?' warn':'')}
   if(invalidIngredients.length){m.className='charge-message warn';m.innerHTML='⚠ <b>'+invalidIngredients.length+' ingrediente(s) com quantidade ou unidade inválida.</b> Os valores exibidos são provisórios e não incluem o custo desses ingredientes. Corrija os avisos na lista antes de usar o preço.'}
   else if(c.perc>=100){m.className='charge-message loss';m.innerHTML='Não é possível calcular um preço com essa configuração: despesas, taxas e lucro somam 100% ou mais. Revise os percentuais.'}
@@ -1641,7 +1641,7 @@ $('#add').onclick=()=>{show('itens');const it={id:'i'+Date.now(),nome:'',cat:'',
 $('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d){S.sel=d.dataset.id;renderList();renderEd();$('#ed').scrollIntoView({behavior:'smooth'})}};
 $('#ed').addEventListener('input',e=>{const it=cur(),t=e.target;if(!it)return;
   if(t.dataset.f)it[t.dataset.f]=t.value;
-  else if(t.dataset.charge){const q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;it.final=num(t.value)>0?(num(t.value)/scale).toFixed(6):''}
+  else if(t.dataset.charge){const q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;it.simulatedPrice=num(t.value)>0?(num(t.value)/scale).toFixed(6):''}
   else if(t.dataset.t)it.tiers[+t.closest('[data-ti]').dataset.ti][t.dataset.t]=t.value;
   else if(t.dataset.g){const g=it.ings[+t.closest('[data-k]').dataset.k],f=t.dataset.g;
     if(['preco','qtd','un'].includes(f)&&g.n.trim()){const b={...eff(g),[f]:t.value};S.lib[g.n.trim().toLowerCase()]={n:g.n.trim(),preco:b.preco,qtd:b.qtd,un:b.un}}else g[f]=t.value}
@@ -1662,7 +1662,7 @@ $('#ed').addEventListener('click',e=>{const it=cur(),t=e.target;if(!it)return;
   else if(t.dataset.del!==undefined){it.ings.splice(+t.dataset.del,1);if(!it.ings.length)it.ings.push(newIng());renderEd()}
   else if(t.dataset.act==='addtier'){const l=it.tiers[it.tiers.length-1]||{q:25,d:0};it.tiers.push({q:num(l.q)*2,d:num(l.d)+5});renderEd()}
   else if(t.dataset.tdel!==undefined){it.tiers.splice(+t.dataset.tdel,1);renderEd()}
-  else if(t.dataset.act){const c=calc(it),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;if(t.dataset.act==='rsug')it.final='';else if(isFinite(c.sug)){const sugerido=c.sug*scale;let r=t.dataset.act==='r90'?Math.ceil(sugerido)-0.1:Math.ceil(sugerido);if(r<sugerido)r+=1;it.final=(r/scale).toFixed(6)}renderEd()}
+  else if(t.dataset.act){const c=calc(it),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;if(t.dataset.act==='rsug')it.simulatedPrice='';else if(isFinite(c.sug)){const sugerido=c.sug*scale;let r=t.dataset.act==='r90'?Math.ceil(sugerido)-0.1:Math.ceil(sugerido);if(r<sugerido)r+=1;it.simulatedPrice=(r/scale).toFixed(6)}renderEd()}
   else if(t.id==='dup'){const n=JSON.parse(JSON.stringify(it));n.id='i'+Date.now();n.nome=(it.nome||'Item')+' (cópia)';S.items.push(n);S.sel=n.id;renderList();renderEd();save()}
   else if(t.id==='delItem'&&confirm('Excluir este item?')){S.items=S.items.filter(i=>i!==it);S.sel=S.items[0]?.id||null;renderList();renderEd();save()}});
 function show(v){document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelectorAll('.side [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='insumos')renderIns();if(v==='itens'){renderList();renderEd()}if(v==='precos')renderPriceTable($('#gb-price-search')?.value||'');scrollTo(0,0)}
