@@ -1505,6 +1505,12 @@ function renderEd(){
       <div id="r-msg" class="charge-message" aria-live="polite"></div>
     </section></div>
   ${tiersHtml(it)}<div style="margin-top:12px" class="ex"><button id="dup">Duplicar item</button><button class="x" id="delItem">Excluir este item</button></div>`;
+  const chargeInput=$('#r-charge-input');
+  if(chargeInput){
+    const updateSimulatedPrice=()=>{const it=cur();if(!it)return;const raw=String(chargeInput.value??'').trim(),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;it.simulatedPrice=raw===''?'':(Math.max(0,num(raw))/scale).toFixed(6);refresh()};
+    chargeInput.addEventListener('input',updateSimulatedPrice);
+    chargeInput.addEventListener('change',()=>{updateSimulatedPrice();save()});
+  }
   refresh();
 }
 function refresh(){
@@ -1641,13 +1647,12 @@ $('#add').onclick=()=>{show('itens');const it={id:'i'+Date.now(),nome:'',cat:'',
 $('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d){S.sel=d.dataset.id;renderList();renderEd();$('#ed').scrollIntoView({behavior:'smooth'})}};
 const applyChargeValue=(it,t)=>{const raw=String(t.value??'').trim(),q=Math.max(1,Math.floor(num(it.porcao)||1)),rend=Math.max(1,num(it.rend)||1),mode=it.priceMode||(q>1?'porcao':'unidade'),scale=mode==='lote'?rend:mode==='porcao'?q:1;it.simulatedPrice=raw===''?'':(Math.max(0,num(raw))/scale).toFixed(6)};
 $('#ed').addEventListener('input',e=>{const it=cur(),t=e.target;if(!it)return;
-  if(t.hasAttribute('data-charge')){applyChargeValue(it,t);refresh();return}
   if(t.dataset.f)it[t.dataset.f]=t.value;
   else if(t.dataset.t)it.tiers[+t.closest('[data-ti]').dataset.ti][t.dataset.t]=t.value;
   else if(t.dataset.g){const g=it.ings[+t.closest('[data-k]').dataset.k],f=t.dataset.g;
     if(['preco','qtd','un'].includes(f)&&g.n.trim()){const b={...eff(g),[f]:t.value};S.lib[g.n.trim().toLowerCase()]={n:g.n.trim(),preco:b.preco,qtd:b.qtd,un:b.un}}else g[f]=t.value}
   refresh()});
-$('#ed').addEventListener('change',e=>{const it=cur(),t=e.target;if(!it)return;if(t.hasAttribute('data-charge')){applyChargeValue(it,t);refresh();save();return}if(!t.dataset.g)return;
+$('#ed').addEventListener('change',e=>{const it=cur(),t=e.target;if(!it||!t.dataset.g)return;
   const k=+t.closest('[data-k]').dataset.k,g=it.ings[k],key=g.n.trim().toLowerCase();
   if(t.dataset.g==='n'){
     if(key){if(!S.lib[key]&&num(g.preco)>0)S.lib[key]={n:g.n.trim(),preco:g.preco,qtd:g.qtd,un:g.un};
